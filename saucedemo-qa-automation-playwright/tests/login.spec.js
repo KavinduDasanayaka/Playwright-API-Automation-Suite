@@ -1,7 +1,6 @@
 import { test, expect } from '@playwright/test';
-import dotenv from 'dotenv';
-
-dotenv.config();
+import { LoginPage } from '../pages/LoginPage.js';
+import { InventoryPage } from '../pages/InventoryPage.js';
 
 const BASE_URL = process.env.BASE_URL;
 const VALID_USERNAME = process.env.VALID_USERNAME;
@@ -10,45 +9,37 @@ const INVALID_USERNAME = process.env.INVALID_USERNAME;
 const INVALID_PASSWORD = process.env.INVALID_PASSWORD;
 
 test.describe('Login Functionality Tests', () => {
+  let loginPage;
+  let inventoryPage;
+
   test.beforeEach(async ({ page }) => {
-    // Navigate to login page before each test
-    await page.goto(BASE_URL);
+    loginPage = new LoginPage(page);
+    inventoryPage = new InventoryPage(page);
+    await loginPage.open(BASE_URL);
   });
 
   test('TC_01 - Check login with correct username and password', async ({ page }) => {
-
-    await page.fill('[data-test="username"]', VALID_USERNAME);
-    await page.fill('[data-test="password"]', VALID_PASSWORD);
-
-    await page.click('[data-test="login-button"]');
+    await loginPage.login(VALID_USERNAME, VALID_PASSWORD);
 
     await expect(page).toHaveURL(`${BASE_URL}/inventory.html`);
-    await expect(page.locator('[data-test="secondary-header"]')).toContainText('Products');
+    await expect(inventoryPage.productsHeading).toContainText('Products');
   });
 
   test('TC_02 - Check login with incorrect username and password', async ({ page }) => {
+    await loginPage.login(INVALID_USERNAME, INVALID_PASSWORD);
 
-    await page.fill('[data-test="username"]', INVALID_USERNAME);
-
-    await page.fill('[data-test="password"]', INVALID_PASSWORD);
-
-    await page.click('[data-test="login-button"]');
-
-    await expect(page.locator('[data-test="error"]')).toBeVisible();
-    await expect(page.locator('[data-test="error"]')).toContainText(
+    await expect(loginPage.errorMessage).toBeVisible();
+    await expect(loginPage.errorMessage).toContainText(
       'Epic sadface: Username and password do not match any user in this service'
     );
     await expect(page).toHaveURL(`${BASE_URL}`);
   });
 
   test('TC_03 - Check login with empty username and password', async ({ page }) => {
+    await loginPage.submit();
 
-    await page.click('[data-test="login-button"]');
-
-    await expect(page.locator('[data-test="error"]')).toBeVisible();
-    await expect(page.locator('[data-test="error"]')).toContainText(
-      'Epic sadface: Username is required'
-    );
+    await expect(loginPage.errorMessage).toBeVisible();
+    await expect(loginPage.errorMessage).toContainText('Epic sadface: Username is required');
     await expect(page).toHaveURL(`${BASE_URL}`);
   });
 });
